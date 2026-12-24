@@ -6,6 +6,9 @@ An Android home screen built around **one-handed app discovery**: pull open an a
 
 **Version 0.4.2 · Android 8.0+ · MIT (original code)**
 
+
+[![Android CI](https://img.shields.io/badge/Android%20build%20%26%20lint-passed-brightgreen)](https://github.com/dodode725/ApertureLauncher/actions/runs/51562036204) — [Verified source commit `47ded8d` (2026-12-24)](https://github.com/dodode725/ApertureLauncher/actions/runs/51562036204). Device execution not covered.
+
 ## What it offers
 
 - **One-handed A–Z navigation:** swipe from either side in empty space, then move up and down without lifting your finger.

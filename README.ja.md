@@ -4,6 +4,9 @@
 
 **片手でアプリを探すための Android ホーム画面。** 縦型の一覧、左右から開ける A–Z 索引、かな・ローマ字の読み検索を搭載。アプリ独自のガラス描画は API 33 以降で AGSL を利用します。
 
+
+[![Android CI](https://img.shields.io/badge/Android%20build%20%26%20lint-passed-brightgreen)](https://github.com/dodode725/ApertureLauncher/actions/runs/51562036204) — [公開ソース `47ded8d` のビルド・Lint成功（2026-12-24）](https://github.com/dodode725/ApertureLauncher/actions/runs/51562036204)。Android実機動作とは別の検証です。
+
 ## 通知プレビュー
 
 「操作と設定 → 通知プレビュー → Androidの設定を開く」からApertureの通知アクセスを許可します。アプリ行を左右にスワイプすると、そのアプリに届いている通知のタイトルと本文がパネルに表示されます。通知をタップすると通知の行き先を開けます。
