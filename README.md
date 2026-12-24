@@ -1,56 +1,62 @@
-# Aperture Launcher · 0.4.2
+# Aperture Launcher
 
-## 通知プレビュー
+English · [日本語](README.ja.md)
 
-「操作と設定 → 通知プレビュー → Androidの設定を開く」からApertureの通知アクセスを許可します。アプリ行を左右にスワイプすると、そのアプリに届いている通知のタイトルと本文がパネルに表示されます。通知をタップすると通知の行き先を開けます。
+An Android home screen built around **one-handed app discovery**: pull open an alphabet index from either side, keep dragging to a letter, then find the app. It combines a vertical app list, on-device Japanese reading search, and a customizable glass renderer.
 
-## アプリ行の操作
+**Version 0.4.2 · Android 8.0+ · MIT (original code)**
 
-- アプリ行をタップして起動します。左右にスワイプすると、その行からアクションパネルが開きます。逆方向へのスワイプ、枠の外のタップ、Androidの戻る操作で閉じます。
-- アプリ行を長押ししてもアクションパネルが開きます。お気に入りの並べ替え、アプリ情報、アプリの非表示を操作できます。
-- 空白を横にスワイプすると、同じ側にA–Z索引が開きます。斜めに引くと検索に入ります。
-- 上部の調整アイコンから「ホームのレイアウト」を開くと、時計・日付・お気に入りの変更が上半分に反映されます。
-- 「壁紙とガラス」からテーマ、ハプティクス、アニメーションを調整できます。「操作と設定 → 非表示のアプリ」で非表示にしたアプリを再表示できます。Customでは、Glass Labで現在調整している質感を検索・索引・アクションの個別設定として保存できます。
-- ショートカットは既定のホームに設定したApertureにAndroidが公開する項目を表示します。
+## What it offers
 
-Android 向けの縦型ランチャーです。ホームには時計、日付とお気に入りを表示します。ホーム画面で指を動かすとレンズが現れ、検索、索引、アプリの選択へつながります。
+- **One-handed A–Z navigation:** swipe from either side in empty space, then move up and down without lifting your finger.
+- **App search:** Japanese labels, kana and romanized readings (e.g. `dentaku` finds 電卓, Calculator). Readings use an on-device Kuromoji dictionary and may be imperfect for proper nouns.
+- **Home customization:** change the clock, favorites, wallpaper, five glass themes and optical settings in Glass Lab.
+- **Per-app actions:** swipe an app row or long-press it for app info, favorites, hide/restore and other supported actions.
+- **Optional notification previews:** after you explicitly grant Android notification access, an app's action panel can show its notification titles and text. No previews while the device is locked; secret notifications are excluded. The system permission can be revoked in Android Settings.
 
-お気に入りは、時計・日付を表示した後の高さに合わせて伸びます。収まりきらないときだけスクロールでき、停止位置は行の境界に揃います。
+The app's interface is currently primarily Japanese. See [Japanese instructions](README.ja.md) for screen labels and detailed gestures.
 
-## 試す
+## Try it without replacing your home screen
 
-1. `jp.aperture.launcher` の debug APK を導入し、Aperture Launcher を開きます。上端の「操作と設定」から、「既定のホーム」を選べます。
-2. 画面を斜めにスワイプして離すと検索が開きます。空いている場所からは縦にスワイプしても開けます。日本語のアプリ名は、かなやローマ字の読みでも検索できます。たとえば `dentaku` は「電卓」、`kamera` は「カメラ」です。
-3. 空白を左右にドラッグすると、全アプリ一覧と、進んだ側のLiquid Glass索引が開きます。指を離さず上下になぞると、一覧が対応する文字へ移ります。指を離した後も索引は表示され、再びなぞったり文字をタップしたりできます。選択中の文字は索引の反対側の見出しに表示します。アプリは行をタップして起動し、長押しでお気に入りとアプリ情報を操作できます。
-4. 「操作と設定 → 壁紙とガラス → 写真を選ぶ」から写真を選びます。選んだ写真と現在の拡大・位置をレンズの屈折にも使います。同じ設定にガラステーマと各部の光学設定があります。
-5. 設定内の Glass Lab で質感を調整し、「操作 → ホームのガラスに適用」で反映できます。ホームの標準質感は「壁紙とガラス」から復元できます。
+1. Build the debug APK below, then open Aperture Launcher from your existing launcher like a normal app. Do not select it as the default Home if you are only evaluating it.
+2. Swipe sideways in an empty area, drag the visible A–Z index, and tap an app row to open it. Swipe diagonally to search.
+3. In `壁紙とガラス` (Wallpaper and glass), use `写真を選ぶ` (Choose photo) for a local image. Glass Lab lets you adjust its optics; select `操作 → ホームのガラスに適用` to use the preset on Home.
+4. To use it as your home screen, choose `既定のホーム` (Default Home) in `操作と設定` (Controls and settings). You can switch back to your previous launcher in Android's default-app settings.
 
-システム壁紙モードでは Android が描く壁紙の上に半透明と光沢を表示します。写真の屈折を使うにはランチャー内で写真を選びます。選んだ写真をシステムのホーム壁紙にも使う場合は「システム壁紙にも設定」から適用します。
+**Existing installation:** application ID `jp.aperture.launcher`; 0.4.2 uses version code `10`. A new debug signature may not match an older APK. Do not uninstall your current launcher merely to install this one; app data may be lost. The current public source is a preview, not a Google Play release.
 
-## ビルド
+## Glass rendering
 
-JDK 17、Android SDK Platform 35。Gradle 8.9 を別途用意してください。公開用ソースには Wrapper のバイナリを含めていません。Android Studio でこのディレクトリを開くか、端末からビルドしてください。
+Android 13+ (API 33) uses AGSL for the supported refraction path, and Android 12 uses the RenderEffect-based fallback where supported. Older Android versions use a simpler rendering path. The refractive surface samples a photo selected within the app; system wallpaper mode uses transparency and highlights rather than direct access to wallpaper pixels. No system-wide compositor or screen-capture overlay is required.
 
-| プラットフォーム | コマンド |
-| --- | --- |
-| Windows | `gradle :app:assembleDebug` |
-| macOS / Linux | `gradle :app:assembleDebug` |
+Developers who want just the glass renderer can explore [ApertureGlass](https://github.com/dodode725/ApertureGlass), a separate Android library extracted from the same renderer lineage. This launcher currently embeds its own rendering code; it does not consume that project's AAR.
 
-出力は `app/build/outputs/apk/debug/app-debug.apk` です。最小 API は 26、AGSL は API 33 以降です。
+## Build from source
 
-## 開発範囲
+Requirements: JDK 17 (or 21), Gradle 8.9 and Android SDK Platform 35. The public snapshot does not include the binary Gradle Wrapper; install Gradle 8.9 or open the project in Android Studio.
 
-0.3.0 で片手ジェスチャーと日本語の読み検索をホームに統合しました。読みは端末内の辞書で取得します。固有名詞などの読みが取得できないアプリは、元の表示名で検索できます。
+```bash
+gradle :app:assembleDebug :app:lintDebug
+```
 
-0.3.2 では Android のシステム操作領域を除くホーム全体から検索と索引を開けます。お気に入りやアプリ一覧の中で縦にスワイプすると、項目をスクロールします。
+- APK output: `app/build/outputs/apk/debug/app-debug.apk`
+- Min SDK: API 26 (Android 8.0); compile/target SDK: 35.
+- Compose, Kotlin and the Android Gradle Plugin supply the UI/build toolchain. Japanese reading extraction uses Kuromoji/IPADIC.
 
-- [技術調査](TECHNICAL_RESEARCH.md)
-- [構成](ARCHITECTURE.md)
-- [描画と比較](GLASS_RENDERING.md)
-- [パラメーターと JSON](GLASS_PARAMETERS.md)
-- [実行検証と測定](PERFORMANCE.md)
-- [サードパーティの表示](THIRD_PARTY_NOTICES.md)
+## What has actually been tested
 
+The historical **0.4.2 debug build** was checked on a Galaxy S26 (SM-S942C, Android 17) on 6 December 2026. ADB-driven checks covered app-row actions, favorites, A–Z and hidden-app restoration, the photo picker, live home preview, search state retention and entry to notification-access settings. At that time, `assembleDebug` and `lintDebug` succeeded (0 lint errors, 7 warnings). Details and earlier-version tests are recorded in [PERFORMANCE.md](PERFORMANCE.md).
 
-## 検証の範囲
-以前の同ソース版では Android SDK 35 を用いて debug APK をビルドし、Lint エラーなしを確認しました。実機・TalkBack は未確認です。今回のソース公開候補では APK を含めていません。
+This evidence does not establish bit-identical public builds or performance for the exact public checkout. 0.4.2 FPS, sustained battery usage, broad device compatibility and TalkBack traversal remain unverified. Earlier-version FPS measurements are not benchmarks of this release.
+
+## Privacy and feedback
+
+The source manifest does not declare Internet access. Search uses the local dictionary, photos selected by the user are kept in app storage, and setting the system wallpaper requires a separate confirmation. Notification access is optional and uses Android's settings screen. A launcher handles sensitive information by design; review the source, and grant only the permissions you want.
+
+Found an issue? [Report it](https://github.com/dodode725/ApertureLauncher/issues/new) with Android version, launcher version, expected behavior and reproducible steps. Redact notification content, app names and personal wallpaper before attaching screenshots. Contributions and reproducible device-test results are welcome.
+
+## More
+
+- [Architecture](ARCHITECTURE.md) · [Rendering](GLASS_RENDERING.md) · [Glass parameters](GLASS_PARAMETERS.md)
+- [Technical research](TECHNICAL_RESEARCH.md) · [Validation and historical benchmarks](PERFORMANCE.md)
+- [MIT license](LICENSE) for original project code; fonts and dependencies retain their individual terms. [Third-party notices](THIRD_PARTY_NOTICES.md) · [License details](LICENSE-NOTES.md)
