@@ -1,0 +1,11 @@
+<resources>
+    <style name="AppTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#0F131C</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:colorAccent">#B8E8FC</item>
+    </style>
+    <style name="HomeTheme" parent="AppTheme">
+        <item name="android:windowShowWallpaper">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+    </style>
+</resources>

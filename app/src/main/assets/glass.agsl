@@ -1,0 +1,154 @@
+uniform shader backdrop;
+uniform float4 body;
+uniform float4 neighbor;
+uniform float4 shape;      // corner, smoothing, radians, shape index
+uniform float4 bevel;      // width, thickness, curvature, antialias width
+uniform float4 optics;     // strength, displacement, refractive index, dispersion
+uniform float4 lighting;   // Fresnel, specular, width, ambient
+uniform float4 reflection; // rim, inner reflection, shadow radius, shadow alpha
+uniform float4 tone;       // saturation, brightness, contrast, blur radius
+layout(color) uniform half4 tint;
+uniform float2 ambientLight;
+uniform float3 touch;      // point and influence
+uniform float2 sceneSize;
+uniform float merge;
+uniform int comparison;
+uniform int diagnostic;
+uniform int taps;
+
+float rounded(float2 delta, float2 extent, float radius, float smoothing) {
+    float2 q = abs(delta) - extent + radius;
+    float2 edge = max(q, 0.0);
+    if (smoothing == 0.0) {
+        return length(edge) + min(max(q.x, q.y), 0.0) - radius;
+    }
+    float n = 2.0 + 2.0 * smoothing;
+    float corner = radius * pow(pow(edge.x / radius, n) + pow(edge.y / radius, n), 1.0 / n);
+    return corner + min(max(q.x, q.y), 0.0) - radius;
+}
+
+float distanceToGlass(float2 point) {
+    float2 d = point - body.xy;
+    if (shape.z != 0.0) {
+        float cosA = cos(shape.z);
+        float sinA = sin(shape.z);
+        d = float2(cosA * d.x + sinA * d.y, -sinA * d.x + cosA * d.y);
+    }
+    float limit = min(body.z, body.w);
+    float radius = min(shape.x, limit);
+    float smoothing = shape.y;
+    if (shape.w < 1.5) {
+        radius = limit;
+        smoothing = 0.0;
+    } else if (shape.w > 2.5) {
+        radius = d.x * d.y > 0.0 ? radius : radius * 0.22;
+    }
+    float a = rounded(d, body.zw, max(0.25, radius), smoothing);
+    if (neighbor.z <= 0.0) return a;
+    float b = rounded(point - neighbor.xy, neighbor.zw, min(neighbor.z, neighbor.w), 0.0);
+    if (merge <= 0.0) return min(a, b);
+    float blend = max(merge - abs(a - b), 0.0) / merge;
+    return min(a, b) - blend * blend * merge * 0.25;
+}
+
+float3 sampleColor(float2 position, float blur) {
+    float3 center = float3(backdrop.eval(position).rgb);
+    if (blur < 0.1) return center;
+    float2 x = float2(blur * 0.70, 0.0);
+    float2 y = float2(0.0, blur * 0.70);
+    float3 total = 4.0 * center;
+    total += float3(backdrop.eval(position + x).rgb + backdrop.eval(position - x).rgb);
+    if (taps <= 3) return total / 6.0;
+    total += float3(backdrop.eval(position + y).rgb + backdrop.eval(position - y).rgb);
+    if (taps <= 5) return total / 8.0;
+    total += float3(backdrop.eval(position + x + y).rgb + backdrop.eval(position - x + y).rgb);
+    total += float3(backdrop.eval(position + x - y).rgb + backdrop.eval(position - x - y).rgb);
+    return total / 12.0;
+}
+
+half4 main(float2 point) {
+    float d = distanceToGlass(point);
+    float coverage = 1.0 - smoothstep(-bevel.w, bevel.w, d);
+    float shadow = 0.0;
+    if (comparison == 5 && diagnostic == 0 && reflection.z > 0.0) {
+        float shadowD = max(distanceToGlass(point - float2(0.0, reflection.z * 0.37)), 0.0);
+        shadow = reflection.w * pow(max(1.0 - shadowD / reflection.z, 0.0), 2.5);
+    }
+    if (coverage <= 0.0) return half4(0.0, 0.0, 0.0, half(shadow));
+
+    float2 grad = float2(
+        distanceToGlass(point + float2(0.8, 0.0)) - distanceToGlass(point - float2(0.8, 0.0)),
+        distanceToGlass(point + float2(0.0, 0.8)) - distanceToGlass(point - float2(0.0, 0.8))
+    );
+    float2 side = grad / max(length(grad), 0.001);
+    float u = clamp(-d / bevel.x, 0.0, 1.0);
+    float edge = 1.0 - u;
+    float slope = pow(edge, bevel.z) * bevel.y / bevel.x;
+    float3 normal = normalize(float3(side * slope, 1.0));
+    float theta = atan(slope);
+    float refracted = asin(clamp(sin(theta) / optics.z, 0.0, 1.0));
+    float rawOffset = bevel.y * tan(theta - refracted) * 2.7;
+    float limit = sqrt(optics.y * optics.y + rawOffset * rawOffset);
+    float displacement = rawOffset * optics.y / max(limit, 0.001) * optics.x;
+    float2 offset = -side * displacement;
+    float2 nearLight = touch.xy - point;
+    nearLight /= max(length(nearLight), 12.0);
+    float2 lamplight = mix(ambientLight, nearLight, touch.z * 0.78);
+    float directional = clamp(dot(side, lamplight) * 0.5 + 0.5, 0.0, 1.0);
+    float f0 = pow((optics.z - 1.0) / (optics.z + 1.0), 2.0);
+    float fresnel = f0 + (1.0 - f0) * pow(1.0 - normal.z, 5.0);
+    float specular = pow(directional, mix(22.0, 2.0, lighting.z)) * exp(-u * mix(17.0, 4.0, lighting.z));
+    specular *= lighting.y;
+    float rim = reflection.x * exp(-abs(d + bevel.w) / (bevel.w * 1.8)) * (0.14 + 0.68 * directional);
+    float inner = reflection.y * (1.0 - directional) * exp(-pow(abs(u - 0.42) * 6.0, 2.0));
+    float sheen = fresnel * lighting.x * edge + lighting.w * edge * 0.12 + specular * 0.59 + rim + inner * 0.34;
+    float2 samplePoint = point + offset;
+    float3 rgb;
+
+    if (diagnostic == 1) {
+        rgb = mix(float3(0.09, 0.38, 0.64), float3(1.0, 0.52, 0.19), pow(edge, 3.0));
+    } else if (diagnostic == 2) {
+        rgb = float3(0.5 + offset / max(optics.y * 4.0, 1.0), clamp(displacement / 40.0, 0.1, 1.0));
+    } else if (diagnostic == 3) {
+        rgb = normal * 0.5 + 0.5;
+    } else if (diagnostic == 4) {
+        rgb = float3(clamp(samplePoint / sceneSize, 0.0, 1.0), 0.55);
+    } else if (diagnostic == 5) {
+        float h = pow(1.0 - edge, 1.0 / bevel.z);
+        rgb = mix(float3(0.64, 0.27, 0.14), float3(0.12, 0.63, 0.77), h);
+        rgb += 0.18 * smoothstep(0.85, 1.0, fract(h * 7.0));
+    } else if (diagnostic == 6) {
+        rgb = float3(sheen);
+    } else if (comparison == 1) {
+        return half4(tint.rgb * half(coverage) * tint.a, half(coverage) * tint.a);
+    } else if (comparison == 2) {
+        rgb = sampleColor(point, tone.w);
+    } else if (comparison == 4) {
+        rgb = sampleColor(point, 0.0);
+        rgb = mix(rgb, float3(0.86, 0.94, 1.0), min(sheen, 0.92));
+    } else {
+        float blur = comparison == 5 ? tone.w : 0.0;
+        rgb = sampleColor(samplePoint, blur);
+        if (optics.w > 0.001 && displacement > 0.25) {
+            float2 prism = offset * optics.w * 0.32;
+            float red = float(backdrop.eval(samplePoint + prism).r);
+            float blue = float(backdrop.eval(samplePoint - prism).b);
+            float dispersionMix = 1.0 / (1.0 + blur * 0.09);
+            rgb.r = mix(rgb.r, red, dispersionMix);
+            rgb.b = mix(rgb.b, blue, dispersionMix);
+        }
+        if (comparison == 5) {
+            float luminance = dot(rgb, float3(0.2126, 0.7152, 0.0722));
+            rgb = mix(float3(luminance), rgb, tone.x);
+            rgb = (rgb - 0.5) * tone.z + 0.5 + tone.y;
+            rgb = mix(rgb, float3(tint.rgb), float(tint.a));
+            rgb = mix(rgb, float3(0.89, 0.96, 1.0), clamp(sheen, 0.0, 0.94));
+        }
+    }
+    float outAlpha = coverage + shadow * (1.0 - coverage);
+    return half4(half3(clamp(rgb, 0.0, 1.0) * coverage), half(outAlpha));
+}
+
+
+
+
